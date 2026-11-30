@@ -1,51 +1,114 @@
-// Schematic: aorta → renal artery → segmental artery → arteriole → glomerular capillary.
-// The site of the selected entity is highlighted; kidney colour follows GFR; lesion size follows severity.
-export function drawSchematic(box, e, pt, tr) {
-  const L = pt.lesion;
-  const fg = pt.g.fg ?? 90;
-  const health = Math.max(0, Math.min(1, fg / 100));
-  const on = (loc) => e.loc === loc;
-  const cls = (loc) => (on(loc) ? 'lbl-on' : '');
-  const hot = 'var(--hot)';
-  const vessel = (loc) => (on(loc) ? hot : 'var(--vessel)');
-  const necro = pt.g.necrosis != null ? pt.g.necrosis / 100 : 0;
-  const stenosis = (e.key === 'isquemica' || e.key === 'fibrodisplasia') ? 2 + 10 * (1 - L) : 12;
-  const beads = e.key === 'fibrodisplasia';
-  const pulse = L > 0.05 ? `<circle class="pulse" r="${10 + 16 * L}" fill="none" stroke="${hot}" stroke-width="2" opacity="${0.35 + 0.5 * L}"/>` : '';
-  const site = { arteria: [180, 120], segmentaria: [318, 92], arteriola: [528, 98], capilar: [600, 148], glomerulo: [600, 148] }[e.loc];
-  box.innerHTML = `
-<svg viewBox="0 0 700 260" role="img" aria-label="${tr('schem.aria')}">
-  <!-- aorta -->
-  <rect x="40" y="10" width="34" height="222" rx="16" fill="var(--vessel)" opacity=".85"/>
-  <text x="57" y="252" text-anchor="middle">${tr('schem.aorta')}</text>
-  <!-- renal artery with stenosis -->
-  <path d="M74 120 H150" stroke="${vessel('arteria')}" stroke-width="12" stroke-linecap="round"/>
-  <path d="M150 120 H210" stroke="${vessel('arteria')}" stroke-width="${on('arteria') ? stenosis : 12}" stroke-linecap="round"/>
-  ${beads && on('arteria') ? [160, 176, 192].map(x => `<circle cx="${x}" cy="120" r="7" fill="none" stroke="${hot}" stroke-width="2"/>`).join('') : ''}
-  <path d="M210 120 H245" stroke="${vessel('arteria')}" stroke-width="12" stroke-linecap="round"/>
-  <text x="165" y="100" text-anchor="middle" class="${cls('arteria')}">${tr('schem.arteria')}</text>
-  <!-- kidney -->
-  <path d="M250 40 C330 0 420 30 420 120 C420 210 330 240 250 200 C285 175 285 65 250 40 Z"
-        fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2" style="filter:saturate(${0.35 + 0.65 * health})"/>
-  <path d="M250 40 C330 0 420 30 420 120 C420 210 330 240 250 200 C285 175 285 65 250 40 Z" fill="var(--page)" opacity="${0.55 * (1 - health)}"/>
-  ${necro > 0 ? `<path d="M262 120 L405 60 A140 140 0 0 1 405 180 Z" fill="${hot}" opacity="${0.15 + 0.6 * necro}"/>` : ''}
-  <!-- segmental branches -->
-  <path d="M248 120 C280 120 300 92 340 80" stroke="${vessel('segmentaria')}" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <path d="M248 120 C285 122 310 150 345 165" stroke="var(--vessel)" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <path d="M340 80 C365 72 380 64 400 66 M345 165 C370 172 385 176 402 172 M330 110 C360 112 380 118 404 120" stroke="var(--vessel)" stroke-width="3" fill="none"/>
-  <text x="330" y="64" text-anchor="middle" class="${cls('segmentaria')}">${tr('schem.segmentaria')}</text>
-  <text x="335" y="232" text-anchor="middle">${tr('schem.rinon')} · ${tr('schem.fg')} ${Math.round(fg)}</text>
-  <!-- zoom inset -->
-  <line x1="404" y1="120" x2="470" y2="120" stroke="var(--axis)" stroke-dasharray="3 3"/>
-  <circle cx="575" cy="128" r="112" fill="var(--surface)" stroke="var(--axis)" stroke-dasharray="4 4"/>
-  <path d="M470 100 H560" stroke="${vessel('arteriola')}" stroke-width="${on('arteriola') ? 8 - 5 * L : 8}" stroke-linecap="round"/>
-  ${on('arteriola') && L > 0.1 ? `<path d="M480 100 H555" stroke="${hot}" stroke-width="${2 + 6 * L}" stroke-opacity=".35" stroke-linecap="round"/>` : ''}
-  <text x="515" y="84" text-anchor="middle" class="${cls('arteriola')}">${tr('schem.arteriola')}</text>
-  <circle cx="600" cy="148" r="42" fill="none" stroke="var(--tissue-line)" stroke-width="2"/>
-  ${[0, 1, 2, 3, 4].map(i => `<path d="M${572 + i * 3} ${120 + i * 4} q ${18 + i * 2} ${22} ${48 - i * 4} ${20 - i}" stroke="${on('capilar') || on('glomerulo') ? hot : 'var(--vessel)'}" stroke-width="3" fill="none" opacity="${0.55 + 0.1 * i}"/>`).join('')}
-  ${(on('capilar')) ? Array.from({ length: Math.round(2 + 10 * L) }, (_, i) => `<circle cx="${578 + (i * 13) % 44}" cy="${132 + (i * 7) % 30}" r="3" fill="${hot}"/>`).join('') : ''}
-  ${(on('glomerulo')) && L > 0.3 ? `<path d="M562 160 A42 42 0 0 0 600 190" stroke="${hot}" stroke-width="${3 + 7 * L}" fill="none" opacity=".7"/>` : ''}
-  <text x="600" y="214" text-anchor="middle" class="${cls('capilar') || cls('glomerulo')}">${tr('schem.glomerulo')}</text>
-  <g transform="translate(${site[0]} ${site[1]})">${pulse}</g>
+// Schematic in two views. Left: aorta → renal artery → kidney with its segmental branches → arteriole →
+// glomerulus, with the site of the selected entity pulsing, the kidney colour following GFR and an infarct
+// wedge when there is necrosis. Right: the wall of the affected vessel as it would look in a section, which is
+// where these diseases differ: hyaline arteriolosclerosis, onion-skin hyperplasia with fibrinoid necrosis,
+// an atherosclerotic plaque, the beaded artery of fibromuscular dysplasia, an occluding embolus, cholesterol
+// clefts, microthrombi with schistocytes in glomerular capillaries, or necrotising vasculitis. The lesion grows
+// with severity. Built once per entity and language, then only updated, so every change is eased.
+import { stage, set, txt, show, place, hot, clamp, esc, seeded, KIDNEY } from './kit.js';
+
+const PX = 568, PY = 178; // section centre
+const VIEW = { nefroangio: 'hyaline', hta_maligna: 'onion', isquemica: 'plaque', fibrodisplasia: 'beads', infarto: 'embolus',
+  ateroembolia: 'clefts', shu_tipico: 'tma', shu_atipico: 'tma', ptt: 'tma', vasculitis: 'vasculitis' };
+
+function section(view) {
+  const rbc = (n, a, rr) => Array.from({ length: n }, (_, i) => {
+    const t = seeded(i, a) * 6.283, r = Math.sqrt(seeded(i, a + 1)) * rr;
+    return `<ellipse cx="${PX + r * Math.cos(t)}" cy="${PY + r * Math.sin(t)}" rx="4.5" ry="3.2" fill="#d9534f" opacity=".85"/>`;
+  }).join('');
+  const wall = `<circle cx="${PX}" cy="${PY}" r="104" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2"/>
+    <circle cx="${PX}" cy="${PY}" r="84" fill="var(--tissue2)"/>
+    ${Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * 6.283; return `<path d="M${PX + 64 * Math.cos(a)} ${PY + 64 * Math.sin(a)} L${PX + 82 * Math.cos(a + 0.12)} ${PY + 82 * Math.sin(a + 0.12)}" stroke="var(--tissue-line)" opacity=".45"/>`; }).join('')}
+    <circle cx="${PX}" cy="${PY}" r="62" fill="var(--tissue)"/>`;
+  const lumen = `<g data-r="lumen" style="transform: translate(${PX}px, ${PY}px) scale(1)"><circle r="52" fill="#f6d6d6" stroke="#c97b7b"/></g>`;
+  if (view === 'hyaline') return `${wall}<circle data-r="hya" cx="${PX}" cy="${PY}" r="62" fill="#f1b9cf" opacity="0"/>${lumen}`;
+  if (view === 'onion') return `${wall}<g data-r="onion" opacity="0">${[60, 52, 44, 36, 28].map((r) => `<circle cx="${PX}" cy="${PY}" r="${r}" fill="none" stroke="#c48a7a" stroke-width="3"/>`).join('')}
+      ${Array.from({ length: 10 }, (_, i) => `<circle cx="${PX + Math.cos(i) * 40}" cy="${PY + Math.sin(i) * 40}" r="3" fill="#e0407a"/>`).join('')}</g>${lumen}`;
+  if (view === 'plaque') return `${wall}<path data-r="plq" d="M${PX - 60} ${PY - 10} C ${PX - 40} ${PY - 66} ${PX + 40} ${PY - 66} ${PX + 60} ${PY - 10} C ${PX + 30} ${PY - 30} ${PX - 30} ${PY - 30} ${PX - 60} ${PY - 10} Z" fill="#f3d27a" stroke="#c9a23a" stroke-width="2" opacity="0"/>
+      <g data-r="lumen" style="transform: translate(${PX}px, ${PY}px) scale(1)"><circle r="52" fill="#f6d6d6" stroke="#c97b7b"/></g>`;
+  if (view === 'beads') return `<path d="M${PX - 120} ${PY} H ${PX + 120}" stroke="var(--vessel)" stroke-width="26" stroke-linecap="round" opacity=".85"/>
+      ${[-80, -40, 0, 40, 80].map((x, i) => `<g data-r="bd${i}" style="transform: translate(${PX + x}px, ${PY}px) scale(.3)"><circle r="22" fill="var(--vessel)" opacity=".85"/></g><path d="M${PX + x + 20} ${PY - 13} v26" stroke="var(--tissue-line)" stroke-width="4"/>`).join('')}`;
+  if (view === 'embolus') return `${wall}${lumen}<g data-r="clot" style="transform: translate(${PX}px, ${PY}px) scale(.2)"><path d="M-48 -10 C -40 -46 30 -50 46 -14 C 56 16 20 48 -14 44 C -40 40 -54 20 -48 -10 Z" fill="#7a1f2b"/></g>`;
+  if (view === 'clefts') return `${wall}${lumen}<g data-r="clefts" opacity="0">${Array.from({ length: 7 }, (_, i) => { const a = seeded(i, 4) * 3.1, x = PX - 30 + seeded(i, 5) * 60, y = PY - 30 + seeded(i, 6) * 60; return `<path d="M${x - 16 * Math.cos(a)} ${y - 16 * Math.sin(a)} L${x + 16 * Math.cos(a)} ${y + 16 * Math.sin(a)}" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`; }).join('')}
+      <circle cx="${PX + 22}" cy="${PY + 26}" r="16" fill="#d9a3c6" opacity=".8"/></g>`;
+  if (view === 'tma') return `<circle cx="${PX}" cy="${PY}" r="104" fill="var(--surface)" stroke="var(--tissue-line)" stroke-width="2"/>
+      ${[[-40, -36], [34, -40], [-44, 32], [36, 34], [0, 0]].map(([dx, dy], i) => `<circle cx="${PX + dx}" cy="${PY + dy}" r="26" fill="#f6d6d6" stroke="#c97b7b" stroke-width="3"/>
+        <g data-r="th${i}" style="transform: translate(${PX + dx}px, ${PY + dy}px) scale(0)"><path d="M-14 -6 C -10 -20 12 -20 16 -4 C 18 12 0 20 -10 14 C -18 10 -18 2 -14 -6 Z" fill="#c9a9b8"/></g>
+        <path data-r="sc${i}" d="M${PX + dx - 10} ${PY + dy + 10} a6 6 0 0 1 10 -6 l-3 3 z M${PX + dx + 6} ${PY + dy - 12} a6 6 0 0 1 9 2 l-4 1 z" fill="#d9534f" opacity="0"/>`).join('')}`;
+  return `${wall}<path data-r="fib" d="M${PX + 40} ${PY - 66} A 78 78 0 0 1 ${PX + 78} ${PY + 10} L ${PX + 58} ${PY + 6} A 58 58 0 0 0 ${PX + 30} ${PY - 50} Z" fill="#e0407a" opacity="0"/>
+      <g data-r="neut" opacity="0">${Array.from({ length: 12 }, (_, i) => `<circle cx="${PX + 50 + seeded(i, 7) * 30}" cy="${PY - 50 + seeded(i, 8) * 70}" r="3.4" fill="#4c3d8f"/>`).join('')}</g>${lumen}`;
+}
+
+function build(e, tr) {
+  const L = (k) => esc(tr(`schem.${k}`));
+  const view = VIEW[e.key] || 'hyaline';
+  return `<svg viewBox="0 0 720 420" role="img" aria-label="${L('aria')}">
+  <rect x="34" y="20" width="34" height="380" rx="16" fill="var(--vessel)" opacity=".85"/>
+  <text x="51" y="414" text-anchor="middle" class="small">${L('aorta')}</text>
+  <path data-r="art" d="M68 190 H 170" stroke="var(--vessel)" stroke-width="13" stroke-linecap="round"/>
+  <text data-r="artT" x="118" y="172" text-anchor="middle" class="small">${L('arteria')}</text>
+  <g style="transform: translate(266px, 190px) scale(1.05)">
+    <path data-r="kid" d="${KIDNEY}" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <path data-r="infarct" d="M-30 -4 L 60 -60 A 80 80 0 0 1 62 30 Z" fill="var(--hot)" opacity="0"/>
+    <path data-r="fade" d="${KIDNEY}" fill="var(--page)" opacity="0"/>
+  </g>
+  <path data-r="seg" d="M176 190 C 204 186 222 150 262 136 M176 190 C 206 194 226 226 264 240" stroke="var(--vessel)" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M262 136 C 290 128 306 120 326 122 M264 240 C 292 248 308 252 326 248 M240 190 C 272 192 296 196 330 192" stroke="var(--vessel)" stroke-width="3" fill="none"/>
+  <text data-r="segT" x="230" y="112" text-anchor="middle" class="small">${L('segmentaria')}</text>
+  <text data-r="kT" x="266" y="304" text-anchor="middle" class="val"></text>
+  <!-- arteriole and glomerulus -->
+  <path d="M330 192 H 360" stroke="var(--axis)" stroke-dasharray="3 3"/>
+  <path data-r="arl" d="M360 192 H 404" stroke="var(--vessel)" stroke-width="7" stroke-linecap="round"/>
+  <text data-r="arlT" x="382" y="176" text-anchor="middle" class="small">${L('arteriola')}</text>
+  <circle cx="434" cy="200" r="26" fill="var(--surface)" stroke="var(--tissue-line)" stroke-width="2"/>
+  <path data-r="glo" d="M416 192 q 10 18 32 12 M418 202 q 12 14 30 6 M422 186 q 14 12 28 6" stroke="var(--vessel)" stroke-width="2.6" fill="none"/>
+  <text data-r="gloT" x="434" y="244" text-anchor="middle" class="small">${L('glomerulo')}</text>
+  <circle data-r="pulse" class="pulse" cx="0" cy="0" r="16" fill="none" stroke="var(--hot)" stroke-width="2.5" opacity="0"/>
+  <!-- the vessel wall in section -->
+  <path d="M460 200 L ${PX - 108} ${PY}" stroke="var(--axis)" stroke-dasharray="3 4"/>
+  ${section(view)}
+  <text x="${PX}" y="${PY + 136}" text-anchor="middle" class="ttl">${L(`v.${view}`)}</text>
+  <text data-r="read" x="${PX}" y="${PY + 158}" text-anchor="middle" class="val"></text>
 </svg>`;
+}
+
+export function drawSchematic(box, e, pt, tr) {
+  const R = stage(box, `${e.key}|${tr('schem.aria')}`, () => build(e, tr));
+  const g = pt.g;
+  const Ls = clamp(pt.lesion || 0, 0, 1);
+  const fg = g.fg ?? 90;
+  const health = clamp(fg / 100, 0, 1);
+  const loc = e.loc;
+  // the tree
+  hot(R.art, loc === 'arteria'); hot(R.artT, loc === 'arteria');
+  hot(R.seg, loc === 'segmentaria'); hot(R.segT, loc === 'segmentaria');
+  hot(R.arl, loc === 'arteriola'); hot(R.arlT, loc === 'arteriola');
+  hot(R.glo, loc === 'capilar' || loc === 'glomerulo'); hot(R.gloT, loc === 'capilar' || loc === 'glomerulo');
+  if (loc === 'arteria') set(R.art, { 'stroke-width': e.key === 'isquemica' || e.key === 'fibrodisplasia' ? 13 - 9 * Ls : 13 });
+  if (loc === 'arteriola') set(R.arl, { 'stroke-width': 7 - 4 * Ls });
+  set(R.kid, { style: { filter: `saturate(${(0.35 + 0.65 * health).toFixed(2)})` } });
+  set(R.fade, { opacity: 0.5 * (1 - health) });
+  set(R.infarct, { opacity: g.necrosis != null ? 0.15 + 0.6 * (g.necrosis / 100) : 0 });
+  const site = { arteria: [118, 190], segmentaria: [230, 140], arteriola: [382, 192], capilar: [434, 200], glomerulo: [434, 200] }[loc];
+  if (site) set(R.pulse, { cx: site[0], cy: site[1], r: 12 + 14 * Ls, opacity: Ls > 0.05 ? 0.4 + 0.5 * Ls : 0 });
+  txt(R.kT, `${tr('schem.rinon')} · ${tr('schem.fg')} ${Math.round(fg)}`);
+  // the section
+  const view = VIEW[e.key] || 'hyaline';
+  const lum = (s) => R.lumen && set(R.lumen, { style: { transform: `translate(${PX}px, ${PY}px) scale(${s.toFixed(3)})` } });
+  if (view === 'hyaline') { set(R.hya, { opacity: 0.25 + 0.7 * Ls }); lum(1 - 0.55 * Ls); }
+  if (view === 'onion') { set(R.onion, { opacity: Ls }); lum(1 - 0.75 * Ls); }
+  if (view === 'plaque') { set(R.plq, { opacity: 0.2 + 0.8 * Ls }); set(R.lumen, { style: { transform: `translate(${PX}px, ${(PY + 22 * Ls).toFixed(1)}px) scale(${(1 - 0.6 * Ls).toFixed(3)})` } }); }
+  if (view === 'beads') for (let i = 0; i < 5; i++) set(R[`bd${i}`], { style: { transform: `translate(${PX - 80 + i * 40}px, ${PY}px) scale(${(0.3 + 0.7 * Ls).toFixed(3)})` } });
+  if (view === 'embolus') set(R.clot, { style: { transform: `translate(${PX}px, ${PY}px) scale(${(0.2 + 0.85 * Ls).toFixed(3)})` } });
+  if (view === 'clefts') { set(R.clefts, { opacity: Ls }); lum(1 - 0.3 * Ls); }
+  if (view === 'tma') for (let i = 0; i < 5; i++) {
+    set(R[`th${i}`], { style: { transform: `translate(${PX + [-40, 34, -44, 36, 0][i]}px, ${PY + [-36, -40, 32, 34, 0][i]}px) scale(${(Ls * (0.6 + 0.1 * i)).toFixed(3)})` } });
+    show(R[`sc${i}`], Ls > 0.2 + 0.1 * i);
+  }
+  if (view === 'vasculitis') { set(R.fib, { opacity: 0.9 * Ls }); set(R.neut, { opacity: Ls }); lum(1 - 0.4 * Ls); }
+  const parts = [];
+  if (g.pas != null) parts.push(`BP ${Math.round(g.pas)}${g.tad != null ? `/${Math.round(g.tad)}` : ''}`);
+  if (g.plaq != null) parts.push(`PLT ${Math.round(g.plaq)}`);
+  if (g.ldh != null) parts.push(`LDH ${Math.round(g.ldh)}`);
+  txt(R.read, parts.join(' · '));
 }

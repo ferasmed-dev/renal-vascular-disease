@@ -129,7 +129,8 @@ const es = {
   ref: [['PA normal', '< 140/90 mmHg (objetivo en ERC 130/80)'], ['HTA maligna', 'TAD ≥ 130 mmHg'], ['FG normal', '≥ 90 mL/min/1,73 m²'],
     ['Creatinina', '0,6–1,2 mg/dL'], ['Potasio', '3,5–5,0 mEq/L'], ['LDH', '120–250 U/L'], ['Plaquetas', '150 000–400 000/µL'],
     ['Estenosis significativa', '> 70 %'], ['Ventana de reperfusión', '< 6 h (principal) · < 24 h (segmentaria)'], ['ADAMTS13 en PTT', '< 10 %']],
-  schem: { fg: 'FG', aria: 'Esquema del árbol arterial renal', aorta: 'Aorta', arteria: 'Arteria renal', segmentaria: 'Rama segmentaria', rinon: 'Riñón', arteriola: 'Arteriola', glomerulo: 'Glomérulo (capilar)' },
+  schem: { fg: 'FG', aria: 'Esquema del árbol arterial renal', aorta: 'Aorta', arteria: 'Arteria renal', segmentaria: 'Rama segmentaria', rinon: 'Riñón', arteriola: 'Arteriola', glomerulo: 'Glomérulo (capilar)',
+    v: { hyaline: 'Arteriolosclerosis hialina', onion: 'Arteriola en «capas de cebolla»', plaque: 'Placa de ateroma', beads: 'Displasia fibromuscular: cuentas', embolus: 'Émbolo que ocluye la rama', clefts: 'Hendiduras de colesterol', tma: 'Microtrombos y esquistocitos', vasculitis: 'Necrosis fibrinoide y neutrófilos' } },
 };
 
 const en = {
@@ -262,7 +263,8 @@ const en = {
   ref: [['Normal BP', '< 140/90 mmHg (CKD target 130/80)'], ['Malignant HTA', 'Diastolic BP ≥ 130 mmHg'], ['Normal GFR', '≥ 90 mL/min/1.73 m²'],
     ['Creatinine', '0.6–1.2 mg/dL'], ['Potassium', '3.5–5.0 mEq/L'], ['LDH', '120–250 U/L'], ['Platelets', '150,000–400,000/µL'],
     ['Significant stenosis', '> 70 %'], ['Reperfusion window', '< 6 h (main) · < 24 h (segmental)'], ['ADAMTS13 in TTP', '< 10 %']],
-  schem: { fg: 'GFR', aria: 'Diagram of the renal arterial tree', aorta: 'Aorta', arteria: 'Renal artery', segmentaria: 'Segmental branch', rinon: 'Kidney', arteriola: 'Arteriole', glomerulo: 'Glomerulus (capillary)' },
+  schem: { fg: 'GFR', aria: 'Diagram of the renal arterial tree', aorta: 'Aorta', arteria: 'Renal artery', segmentaria: 'Segmental branch', rinon: 'Kidney', arteriola: 'Arteriole', glomerulo: 'Glomerulus (capillary)',
+    v: { hyaline: 'Hyaline arteriolosclerosis', onion: 'Onion-skin arteriole, fibrinoid necrosis', plaque: 'Atheromatous plaque', beads: 'Fibromuscular dysplasia: beads', embolus: 'Embolus occluding the branch', clefts: 'Cholesterol crystal clefts', tma: 'Microthrombi and schistocytes', vasculitis: 'Fibrinoid necrosis, neutrophils' } },
 };
 
 export const STR = { es, en };
