@@ -166,4 +166,6 @@ Circled numbers in the page open the source of a fact.
 
 - Bommer M et al. The Differential Diagnosis and Treatment of Thrombotic Microangiopathies. *Dtsch Arztebl Int*, 2018. https://pmc.ncbi.nlm.nih.gov/articles/PMC5997890/
 
-Drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.
+- Human Reference Atlas 3D reference organs (HuBMAP, CC BY 4.0, by Kristen Browne and Heidi Schlehlein, built from the Visible Human): [Kidney, Male, Left v1.3](https://doi.org/10.48539/HBM759.JKKF.434), [Ureter, Male, Left v1.2](https://doi.org/10.48539/HBM434.VLQJ.299). Cut, coloured, lit and rendered in Blender for this simulator (`assets/`); colours and surface texture are ours.
+
+The other drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.

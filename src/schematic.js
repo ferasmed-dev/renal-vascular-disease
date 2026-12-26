@@ -54,8 +54,8 @@ function build(e, tr) {
   <path data-r="art" d="M68 190 H 170" stroke="#D9594B" stroke-width="13" stroke-linecap="round" filter="url(#rel)"/>
   <text data-r="artT" x="118" y="172" text-anchor="middle" class="small">${L('arteria')}</text>
   <g style="transform: translate(266px, 190px) scale(1.05)">
-    <path data-r="kid" d="${KIDNEY}" fill="url(#gKid)" stroke="#6A201C" stroke-width="2" vector-effect="non-scaling-stroke" filter="url(#relB)"/>${KIDNEY_CUT}
-    <path data-r="infarct" d="M-30 -4 L 60 -60 A 80 80 0 0 1 62 30 Z" fill="#F6E2C0" stroke="#8C2F2B" stroke-width="2.5" opacity="0"/>
+    <path data-r="kid" d="${KIDNEY}" fill="url(#gKid)" stroke="#6A201C" stroke-width="2" vector-effect="non-scaling-stroke" />${KIDNEY_CUT.replace(/<path[^>]*>/, '')}
+    <clipPath id="kidClip"><path d="${KIDNEY}"/></clipPath><path data-r="infarct" clip-path="url(#kidClip)" d="M-30 -4 L 60 -60 A 80 80 0 0 1 62 30 Z" fill="#F6E2C0" stroke="#8C2F2B" stroke-width="2.5" opacity="0"/>
     <path data-r="fade" d="${KIDNEY}" fill="var(--page)" opacity="0"/>
   </g>
   <path data-r="seg" d="M176 190 C 204 186 222 150 262 136 M176 190 C 206 194 226 226 264 240" stroke="#D9594B" stroke-width="6" fill="none" stroke-linecap="round" filter="url(#rel)"/>
