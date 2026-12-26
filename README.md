@@ -159,3 +159,11 @@ Herramienta docente · no apta para uso clínico — Teaching tool · not for cl
 - Playback runs at half the previous speed so each step can be followed.
 - The evolution-over-time charts (untreated vs treated curves) were removed. A disease card built from the entity text (what happens, key parameters, what you see, treatment) takes their place.
 - The main diagram was redrawn as a detailed, persistent SVG (`src/kit.js`): it is built once per entity and then only updated, so every change eases instead of jumping.
+
+## References and drawings
+
+Circled numbers in the page open the source of a fact.
+
+- Bommer M et al. The Differential Diagnosis and Treatment of Thrombotic Microangiopathies. *Dtsch Arztebl Int*, 2018. https://pmc.ncbi.nlm.nih.gov/articles/PMC5997890/
+
+Drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.
